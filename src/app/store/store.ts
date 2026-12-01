@@ -10,6 +10,7 @@ import { ChatsApi } from '@app/store/api/ChatsApi.ts';
 import authReducer from '@app/store/slices/authSlice.ts';
 import { authErrorMiddleware } from './middleware/authErrorMiddleware.ts';
 import { authResetMiddleware } from './middleware/authResetMiddleware.ts';
+import { sentryErrorMiddleware } from './middleware/sentryErrorMiddleware.ts';
 import { UsersApi } from './api/UsersApi.ts';
 
 export const store = configureStore({
@@ -35,7 +36,8 @@ export const store = configureStore({
       FavoritesApi.middleware,
       ChatsApi.middleware,
       authErrorMiddleware,
-      authResetMiddleware
+      authResetMiddleware,
+      sentryErrorMiddleware
     ),
 });
 

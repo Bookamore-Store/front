@@ -12,12 +12,54 @@ env:
   COMPONENT: frontend
 
 jobs:
+  # Збираємо frontend один раз для обох архітектур.
+  # Source Maps завантажуються в Sentry до створення Docker-образів.
+  build-frontend:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build frontend and upload Sentry Source Maps
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_RELEASE: frontend@${{ github.sha }}
+        run: |
+          if [ -z "$SENTRY_AUTH_TOKEN" ]; then
+            echo "::warning::SENTRY_AUTH_TOKEN is not configured. Source Maps upload will be skipped."
+          fi
+
+          npm run build
+
+      - name: Remove Source Maps from deployment artifacts
+        run: find dist -type f -name '*.map' -delete
+
+      - name: Upload frontend build
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
   # Збираємо кожну платформу на своєму нативному раннері й пушимо БЕЗ тегів —
   # лише за дайджестом. DEV живе на Ampere A1 (aarch64), PROD — на GCP e2-micro
   # (amd64), тож один-єдиний образ обидва середовища не влаштовує.
-  # ubuntu-24.04-arm безкоштовний для публічних репозиторіїв; складання arm64
-  # через QEMU на amd64-раннері тут неприйнятне — npm build під емуляцією марно спалює хвилини раннера.
+  # ubuntu-24.04-arm безкоштовний для публічних репозиторіїв.
   build:
+    needs: build-frontend
+
     strategy:
       fail-fast: false
       matrix:
@@ -26,12 +68,21 @@ jobs:
             runner: ubuntu-latest
           - platform: linux/arm64
             runner: ubuntu-24.04-arm
+
     runs-on: ${{ matrix.runner }}
+
     permissions:
       contents: read
       packages: write
+
     steps:
       - uses: actions/checkout@v4
+
+      - name: Download frontend build
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: dist
 
       - name: Compute lowercase image name
         id: image
@@ -59,9 +110,15 @@ jobs:
         with:
           context: .
           file: ./Dockerfile
+          target: runtime-ci
           platforms: ${{ matrix.platform }}
+
+          build-contexts: |
+            frontend-dist=./dist
+
           # Теги ставить job merge — саме він знає про обидві платформи.
           outputs: type=image,name=${{ steps.image.outputs.name }},push-by-digest=true,name-canonical=true,push=true
+
           # Кеш у кожної платформи свій: спільний scope вони б затирали одне одному.
           cache-from: type=gha,scope=${{ env.COMPONENT }}-${{ steps.platform.outputs.slug }}
           cache-to: type=gha,mode=max,scope=${{ env.COMPONENT }}-${{ steps.platform.outputs.slug }}
@@ -87,9 +144,11 @@ jobs:
   merge:
     needs: build
     runs-on: ubuntu-latest
+
     permissions:
       contents: read
       packages: write
+
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -121,8 +180,7 @@ jobs:
             --tag "${IMAGE}:${GITHUB_SHA}" \
             $(printf "${IMAGE}@sha256:%s " *)
 
-      # Явна перевірка, що в індексі справді дві платформи: якщо arm64 відпаде,
-      # DEV на Ampere A1 отримає "no matching manifest" лише під час деплою.
+      # Явна перевірка, що в індексі справді дві платформи.
       - name: Verify both platforms are present
         env:
           IMAGE: ${{ steps.image.outputs.name }}
@@ -138,10 +196,10 @@ jobs:
     needs: merge
     runs-on: ubuntu-latest
     permissions: {}
+
     steps:
       # gitops не бачить пушів у цей репозиторій — розбудити його деплой
-      # можна тільки явним repository_dispatch з PAT, бо GITHUB_TOKEN
-      # не може тригерити workflow в іншому репо.
+      # можна тільки явним repository_dispatch з PAT.
       - name: Trigger gitops deploy
         uses: peter-evans/repository-dispatch@v3
         with:
