@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/react';
 import { createBrowserRouter } from 'react-router';
 import { HomePage } from '@pages/HomePage/HomePage.tsx';
 import { OfferDetailsPage } from '@pages/OfferDetailsPage/OfferDetailsPage.tsx';
@@ -22,7 +23,12 @@ import { PrivacyPolicyPage } from '@pages/PrivacyPolicyPage/PrivacyPolicyPage.ts
 import { UserAgreementPage } from '@/pages/UserAgreementPage/UserAgreementPage';
 import { EditProfile } from '@/pages/EditProfile/EditProfile';
 
-export const router = createBrowserRouter([
+//export const router = createBrowserRouter([
+ export function createAppRouter() {
+   const sentryCreateBrowserRouter =
+     Sentry.wrapCreateBrowserRouter(createBrowserRouter);
+
+   return sentryCreateBrowserRouter([
   {
     path: '/',
     element: <HomePage />,
@@ -152,3 +158,4 @@ export const router = createBrowserRouter([
     element: <NotFoundPage />,
   },
 ]);
+}

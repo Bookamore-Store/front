@@ -1,0 +1,5 @@
+window.__ENV__ = {
+  SENTRY_DSN: '',
+  SENTRY_ENVIRONMENT: '',
+  SENTRY_TRACES_SAMPLE_RATE: '',
+};
