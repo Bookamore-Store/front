@@ -134,6 +134,7 @@ export const OfferForm: React.FC<OfferFormProps> = ({
         onValidationChange={setHasPhotoError}
         initialExistingImages={existingImages}
         onExistingImagesChange={onExistingImagesChange}
+
         onImagesOrderChange={onImagesOrderChange}
       />
 
