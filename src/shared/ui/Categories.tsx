@@ -35,7 +35,7 @@ export function Categories() {
   const [activeCategory, setActiveCategory] = useState('all');
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const { options, isLoading, isError } = useGenres();
+  const { options, isLoading, isError } = useGenres({ haveBooks: true });
 
   const handleCategoryClick = (categoryId: string) => {
     if (categoryId === 'all') {

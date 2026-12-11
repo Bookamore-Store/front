@@ -11,7 +11,7 @@ const SECTION_SIZE = 50;
 
 const HomePage: React.FC = () => {
   const { t } = useTranslation();
-  const { genres } = useGenres();
+  const { genres } = useGenres({ haveBooks: true });
   const scienceFictionId = genres.find((genre) => genre.id === 'science_fiction')?.id
     ?? genres.find((genre) => /^(science fiction|sci[ -]?fi)$/i.test(genre.en.trim()))?.id;
   const sciFiQuery = useGetAllOffersWithBooksQuery(

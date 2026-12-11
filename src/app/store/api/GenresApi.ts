@@ -12,8 +12,13 @@ export const GenresApi = createApi({
     baseUrl: import.meta.env.VITE_BASE_API_URL || '/api/v1',
   }),
   endpoints: (build) => ({
-    getGenres: build.query<Genre[], void>({
-      query: () => '/genres/all',
+    getGenres: build.query<Genre[], { haveBooks?: boolean } | void>({
+      query: (params) => ({
+        url: '/genres/all',
+        params: params?.haveBooks === undefined
+          ? undefined
+          : { haveBooks: params.haveBooks },
+      }),
     }),
   }),
 });
