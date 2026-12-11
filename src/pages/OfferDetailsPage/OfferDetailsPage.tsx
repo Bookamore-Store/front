@@ -23,6 +23,8 @@ import { useIsOfferOwner } from '@/shared/hooks/useIsOfferOwner';
 
 import type { OfferWithBook } from '@/types/entities/OfferWithBook';
 
+const normalizeAuthor = (author: string) => author.trim().toLocaleLowerCase();
+
 const OfferDetailsPage: React.FC = () => {
   const { t } = useTranslation();
   const { offerId } = useParams<{ offerId: string }>();
@@ -50,6 +52,21 @@ const OfferDetailsPage: React.FC = () => {
     { skip: !offer?.book?.genres?.length }
   );
 
+  const sellerBooksQuery = useGetAllOffersWithBooksQuery(
+    offer?.seller?.id
+      ? {
+          sellerId: [String(offer.seller.id)],
+          size: 20,
+        }
+      : undefined,
+    { skip: !offer?.seller?.id }
+  );
+
+  const authorBooksQuery = useGetAllOffersWithBooksQuery(
+    { size: 100 },
+    { skip: !offer?.book?.authors?.length }
+  );
+
   if (isLoading) return <div>Loading...</div>;
   if (error || !offer) return <NotFoundPage />;
 
@@ -67,6 +84,29 @@ const OfferDetailsPage: React.FC = () => {
         return item.book.genres?.some((genre) => currentGenres.includes(genre));
       })
       .slice(0, 10) || [];
+
+  const sellerBooks =
+    sellerBooksQuery.data?.content?.filter(
+      (item: OfferWithBook) => item.id !== offer.id && item.status === 'OPEN'
+    ) || [];
+
+  const currentAuthors = new Set(
+    (book.authors || [])
+      .filter((author): author is string => typeof author === 'string')
+      .map(normalizeAuthor)
+  );
+
+  const authorBooks =
+    authorBooksQuery.data?.content?.filter(
+      (item: OfferWithBook) =>
+        item.id !== offer.id &&
+        item.status === 'OPEN' &&
+        item.book.authors?.some(
+          (author) =>
+            typeof author === 'string' &&
+            currentAuthors.has(normalizeAuthor(author))
+        )
+    ) || [];
 
   return (
     <>
@@ -110,9 +150,32 @@ const OfferDetailsPage: React.FC = () => {
         <BookSection
           offers={similarBooks}
           title={t('bookDetails.similarBooks')}
-          isLoading={isLoading}
+          isLoading={similarBooksQuery.isLoading}
           showViewAll={false}
         />
+
+        {(sellerBooksQuery.isLoading ||
+          sellerBooksQuery.isError ||
+          sellerBooks.length > 0) && (
+          <BookSection
+            offers={sellerBooks}
+            title={t('bookDetails.sellerBooks')}
+            isLoading={sellerBooksQuery.isLoading}
+            error={sellerBooksQuery.error}
+            showViewAll={false}
+          />
+        )}
+        {(authorBooksQuery.isLoading ||
+          authorBooksQuery.isError ||
+          authorBooks.length > 0) && (
+          <BookSection
+            offers={authorBooks}
+            title={t('bookDetails.authorBooks')}
+            isLoading={authorBooksQuery.isLoading}
+            error={authorBooksQuery.error}
+            showViewAll={false}
+          />
+        )}
       </main>
 
       <BottomNav />

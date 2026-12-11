@@ -9,5 +9,5 @@ export type QueryParams = Nullable<{
   genres?: string | string[];
   condition?: string;
   search?: string;
-  sellerId?: string | number;
+  sellerId?: string[];
 }>;
