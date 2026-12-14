@@ -8,6 +8,7 @@ export type QueryParams = Nullable<{
   genre?: string | string[];
   author?: string[];
   title?: string;
+  search?: string;
   condition?: string;
   sellerId?: string[];
 }>;
