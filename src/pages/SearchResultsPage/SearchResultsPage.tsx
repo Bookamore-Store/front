@@ -22,7 +22,8 @@ export function SearchResultsPage() {
   const sort = searchParams.get('sort');
   const categories = searchParams.get('categories');
 
-  const sharedQueryParams: QueryParams = {
+  const queryParams: QueryParams = {
+    search: searchQuery.trim() || undefined,
     condition:
       currentCondition === 'new'
         ? 'NEW'
@@ -40,27 +41,15 @@ export function SearchResultsPage() {
           : undefined,
   };
 
-  const titleResult = useGetAllOffersWithBooksQuery({
-    ...sharedQueryParams,
-    title: searchQuery.trim() || undefined,
-  });
-  const authorResult = useGetAllOffersWithBooksQuery(
-    {
-      ...sharedQueryParams,
-      author: searchQuery.trim() ? [searchQuery.trim()] : undefined,
-    },
-    { skip: !searchQuery.trim() }
-  );
-
-  const isLoading = titleResult.isLoading || authorResult.isLoading;
-  const error = titleResult.error || authorResult.error;
+  const { currentData, isLoading, isFetching, error } =
+    useGetAllOffersWithBooksQuery(queryParams);
 
   const handleBack = () => {
     navigate(-1);
   };
 
   // Loading state
-  if (isLoading) {
+  if (isLoading || (isFetching && !currentData)) {
     return (
       <div className="min-h-screen bg-gray-50">
         <Header />
@@ -95,20 +84,7 @@ export function SearchResultsPage() {
     );
   }
 
-  const offers = [
-    ...new Map(
-      [
-        ...(titleResult.data?.content ?? []),
-        ...(authorResult.data?.content ?? []),
-      ].map((offer) => [offer.id, offer])
-    ).values(),
-  ];
-
-  if (sort === 'lowest-price') {
-    offers.sort((a, b) => a.price - b.price);
-  } else if (sort === 'highest-price') {
-    offers.sort((a, b) => b.price - a.price);
-  }
+  const offers = currentData?.content ?? [];
 
   const getDisplayTitle = (query: string) => {
     switch (query) {
