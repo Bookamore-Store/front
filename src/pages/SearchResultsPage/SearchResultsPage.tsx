@@ -7,39 +7,47 @@ import type { QueryParams } from '../../types/entities/QueryParams';
 import { Header } from '@/shared/ui/Header';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/Button/Button';
+import type { OfferType } from '@/types/entities/Offer';
 
 export function SearchResultsPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
-  // Get all filter parameters from URL
-  const searchQuery = searchParams.get('q') || '';
-  const currentCondition = searchParams.get('condition') as
-    | 'new'
-    | 'used'
-    | null;
-  const sort = searchParams.get('sort');
-  const categories = searchParams.get('categories');
+    // Get all filter parameters from URL
+    const searchQuery = searchParams.get('q') || '';
+    const currentCondition = searchParams.get('condition');
+    const sort = searchParams.get('sort');
+    const categories = searchParams.get('categories');
+    const typeOfDeal = searchParams.get('typeOfDeal');
+    const exchangeOnly = searchParams.get('exchange') === 'true';
 
-  const queryParams: QueryParams = {
-    search: searchQuery.trim() || undefined,
-    condition:
-      currentCondition === 'new'
-        ? 'NEW'
-        : currentCondition === 'used'
-          ? 'USED'
-          : undefined,
-    genre: categories ? categories.split(',') : undefined,
-    page: 0,
-    size: 20,
-    sort:
-      sort === 'lowest-price'
-        ? 'price,asc'
-        : sort === 'highest-price'
-          ? 'price,desc'
-          : undefined,
-  };
+    const queryParams: QueryParams = {
+      search: searchQuery.trim() || undefined,
+      condition:
+        currentCondition === 'new'
+          ? 'NEW'
+          : currentCondition === 'asNew'
+            ? 'AS_NEW'
+            : currentCondition === 'used'
+              ? 'USED'
+              : undefined,
+      genre: categories ? categories.split(',') : undefined,
+     type:
+       exchangeOnly || typeOfDeal === 'exchangeOnly'
+         ? ['EXCHANGE' as OfferType]
+         : typeOfDeal === 'purchaseOnly'
+           ? ['SELL' as OfferType]
+           : undefined,
+      page: 0,
+      size: 20,
+      sort:
+        sort === 'lowest-price'
+          ? 'price,asc'
+          : sort === 'highest-price'
+            ? 'price,desc'
+            : 'createdDate,desc',
+    };
 
   const { currentData, isLoading, isFetching, error } =
     useGetAllOffersWithBooksQuery(queryParams);
