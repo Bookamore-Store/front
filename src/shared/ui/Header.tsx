@@ -28,21 +28,28 @@ export function Header() {
   });
   const [exchangeOnly, setExchangeOnly] = useState(false);
 
-  // Initialize state from URL params
-  useEffect(() => {
-    const query = searchParams.get('q') || '';
-    const sort = (searchParams.get('sort') as SortOption) || undefined;
-    const condition =
-      (searchParams.get('condition') as FilterState['condition']) || 'any';
-    const categories =
-      searchParams.get('categories')?.split(',').filter(Boolean) || [];
-    const exchange = searchParams.get('exchange') === 'true';
+    // Initialize state from URL params
+    useEffect(() => {
+      const query = searchParams.get('q') || '';
+      const sort = (searchParams.get('sort') as SortOption) || undefined;
+      const condition =
+        (searchParams.get('condition') as FilterState['condition']) || 'any';
+      const categories =
+        searchParams.get('categories')?.split(',').filter(Boolean) || [];
 
-    setSearchQuery(query);
-    setSelectedSort(sort);
-    setFilters({ condition, categories, typeOfDeal: 'both' });
-    setExchangeOnly(exchange);
-  }, [searchParams]);
+      const typeOfDeal: FilterState['typeOfDeal'] =
+        searchParams.get('exchange') === 'true' ||
+        searchParams.get('typeOfDeal') === 'exchangeOnly'
+          ? 'exchangeOnly'
+          : searchParams.get('typeOfDeal') === 'purchaseOnly'
+            ? 'purchaseOnly'
+            : 'both';
+
+      setSearchQuery(query);
+      setSelectedSort(sort);
+      setFilters({ condition, categories, typeOfDeal });
+      setExchangeOnly(typeOfDeal === 'exchangeOnly');
+    }, [searchParams]);
 
   const updateURLParams = (
     updates: Partial<{
@@ -64,6 +71,7 @@ export function Header() {
         (Array.isArray(value) && value.length === 0) ||
         (key === 'sort' && value === 'relevance') ||
         (key === 'condition' && value === 'any') ||
+        (key === 'typeOfDeal' && value === 'both') ||
         (key === 'exchange' && value === false)
       ) {
         newParams.delete(key);
@@ -74,20 +82,33 @@ export function Header() {
       }
     });
 
-    setSearchParams(newParams);
+ if (location.pathname !== '/search') {
+      navigate({
+        pathname: '/search',
+        search: newParams.toString(),
+      });
+    } else {
+      setSearchParams(newParams);
+    }
+    //setSearchParams(newParams);
   };
 
+//   const handleSearchSubmit = (e: React.FormEvent) => {
+//     e.preventDefault();
+//     if (searchQuery.trim()) {
+//       // Navigate to search results page if not already there
+//       if (location.pathname !== '/search') {
+//         navigate(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
+//       } else {
+//         // Just update URL params if already on search page
+//         updateURLParams({ q: searchQuery.trim() });
+//       }
+//     }
+//   };
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      // Navigate to search results page if not already there
-      if (location.pathname !== '/search') {
-        navigate(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
-      } else {
-        // Just update URL params if already on search page
-        updateURLParams({ q: searchQuery.trim() });
-      }
-    }
+
+    updateURLParams({ q: searchQuery.trim() });
   };
 
   const handleSearchKeyPress = (e: React.KeyboardEvent) => {
@@ -101,19 +122,45 @@ export function Header() {
     updateURLParams({ sort });
   };
 
+//   const handleFiltersChange = (newFilters: FilterState) => {
+//     setFilters(newFilters);
+//     updateURLParams({
+//       condition: newFilters.condition,
+//       categories: newFilters.categories,
+//     });
+//   };
+
   const handleFiltersChange = (newFilters: FilterState) => {
+    const isExchangeOnly = newFilters.typeOfDeal === 'exchangeOnly';
+
     setFilters(newFilters);
+    setExchangeOnly(isExchangeOnly);
+
     updateURLParams({
       condition: newFilters.condition,
       categories: newFilters.categories,
+      typeOfDeal: newFilters.typeOfDeal,
+      exchange: isExchangeOnly,
     });
   };
 
   const handleExchangeOnlyChange = (checked: boolean) => {
+    const typeOfDeal = checked ? 'exchangeOnly' : 'both';
+
     setExchangeOnly(checked);
-    updateURLParams({ exchange: checked });
+    setFilters((prev) => ({ ...prev, typeOfDeal }));
+
+    updateURLParams({
+      exchange: checked,
+      typeOfDeal,
+    });
   };
 
+//   const handleExchangeOnlyChange = (checked: boolean) => {
+//     setExchangeOnly(checked);
+//     updateURLParams({ exchange: checked });
+//   };
+//
   const handleSortClick = () => {
     setIsSortModalOpen((prev) => !prev);
     // Close filter dropdown if it's open
@@ -142,8 +189,10 @@ export function Header() {
   };
 
   const getFilterLabel = () => {
-    const activeFiltersCount =
-      (filters.condition !== 'any' ? 1 : 0) + filters.categories.length;
+       const activeFiltersCount =
+         (filters.condition !== 'any' ? 1 : 0) +
+         filters.categories.length +
+         (filters.typeOfDeal !== 'both' ? 1 : 0);
 
     return activeFiltersCount > 0
       ? `(${t('titles.filter')}) (${activeFiltersCount})`

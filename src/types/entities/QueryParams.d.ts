@@ -1,5 +1,5 @@
 import { Nullable } from '@types/utils/Nullable';
-import type { OfferSortBy } from '@types/entities/Offer';
+import type { OfferSortBy, OfferType } from '@types/entities/Offer';
 
 export type QueryParams = Nullable<{
   page?: string | number;
@@ -10,5 +10,6 @@ export type QueryParams = Nullable<{
   title?: string;
   search?: string;
   condition?: string;
+  type?: OfferType[];
   sellerId?: string[];
 }>;
