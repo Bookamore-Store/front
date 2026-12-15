@@ -1,17 +1,18 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import type { RootState } from '../store';
+import { setLanguageHeader } from '@/shared/helpers/setLanguageHeader';
 
 export interface UploadImageRequest {
   file: File;
-  entityType: 'BOOK' | 'OFFER';
-  entityId: number | string;
-   imageOrder?: number;
+  entityType: 'BOOK' | 'USER';
+  entityId?: number | string;
+  imageOrder?: number;
   description?: string;
 }
 
 export interface ImageResponse {
-  id: number;
-  url: string;
+  id: string;
+  path: string;
   description?: string;
 }
 
@@ -27,6 +28,8 @@ export const ImagesApi = createApi({
         headers.set('authorization', `Bearer ${token}`);
       }
 
+      setLanguageHeader(headers);
+
       return headers;
     },
   }),
@@ -36,7 +39,11 @@ export const ImagesApi = createApi({
         const formData = new FormData();
         formData.append('file', request.file);
         formData.append('entityType', request.entityType);
-        formData.append('entityId', String(request.entityId));
+
+        if (request.entityId !== undefined) {
+          formData.append('entityId', String(request.entityId));
+        }
+
         if (request.imageOrder !== undefined) {
           formData.append('orderIndex', String(request.imageOrder));
         }
