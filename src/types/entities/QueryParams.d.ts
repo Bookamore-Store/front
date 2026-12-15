@@ -7,7 +7,8 @@ export type QueryParams = Nullable<{
   sortBy?: OfferSortBy;
   sortDir?: 'asc' | 'desc';
   genres?: string | string[];
+  genre?: string | string[];
   condition?: string;
   search?: string;
-  sellerId?: string | number;
+  sellerId?: string | number | string[];
 }>;
