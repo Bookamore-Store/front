@@ -17,7 +17,6 @@ import { NewOfferPage } from '@pages/NewOfferPage/NewOfferPage.tsx';
 import { NotFoundPage } from '@pages/NotFoundPage/NotFoundPage.tsx';
 import ProfilePage from '@/pages/ProfilePage/ProfilePage';
 import MyAnnouncementsPage from '@/pages/MyAnnouncementsPage/MyAnnouncementsPage';
-import OrdersPage from '@/pages/OrdersPage/OrdersPage';
 import { ProtectedRoute } from '@shared/components/ProtectedRoute.tsx';
 import { PrivacyPolicyPage } from '@pages/PrivacyPolicyPage/PrivacyPolicyPage.tsx';
 import { UserAgreementPage } from '@/pages/UserAgreementPage/UserAgreementPage';
@@ -142,14 +141,6 @@ import { EditProfile } from '@/pages/EditProfile/EditProfile';
     element: (
       <ProtectedRoute>
         <MyAnnouncementsPage />
-      </ProtectedRoute>
-    ),
-  },
-  {
-    path: '/orders',
-    element: (
-      <ProtectedRoute>
-        <OrdersPage />
       </ProtectedRoute>
     ),
   },
