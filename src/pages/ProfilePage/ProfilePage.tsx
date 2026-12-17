@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import announcementsIcon from '@/shared/ui/ProfileIcons/icon-announcements.png';
-import ordersIcon from '@/shared/ui/ProfileIcons/icon-oreders.png';
 import favoritesIcon from '@/shared/ui/ProfileIcons/icon-Bookmarks-.png';
 import chatsIcon from '@/shared/ui/ProfileIcons/icon-Alert.png';
 import privacyIcon from '@/shared/ui/ProfileIcons/icon-privacy_policy.png';
@@ -35,11 +34,6 @@ const ProfilePage = () => {
       title: t('profileItems.announcements'),
       path: '/my-announcements',
       icon: <img src={announcementsIcon} alt="" className="w-5 h-5" />,
-    },
-    {
-      title: t('profileItems.orders'),
-      path: '/orders',
-      icon: <img src={ordersIcon} alt="" className="w-5 h-5" />,
     },
     {
       title: t('profileItems.favorites'),
