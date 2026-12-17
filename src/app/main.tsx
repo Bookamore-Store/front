@@ -10,17 +10,20 @@ import { createAppRouter } from '@app/router/router.tsx';
 import { store } from '@app/store/store.ts';
 import { initSentry } from '@app/config/sentry.ts';
 import { initSentryUserSync } from '@app/config/sentryUser.ts';
+import { initFavicon } from '@/shared/helpers/initFavicon';
 
 import '../i18n.js';
 
 initSentry();
 
+const cleanupFavicon = initFavicon();
 const unsubscribeSentryUser = initSentryUserSync();
 
 const router = createAppRouter();
 
 if (import.meta.hot) {
   import.meta.hot.dispose(unsubscribeSentryUser);
+  import.meta.hot.dispose(cleanupFavicon);
 }
 
 createRoot(document.getElementById('root')!, {
