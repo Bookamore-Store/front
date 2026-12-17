@@ -6,8 +6,15 @@ import { Provider as ReduxProvider } from 'react-redux';
 
 import '@app/styles/globals.css';
 import { store } from '@app/store/store.ts';
+import { initFavicon } from '@/shared/helpers/initFavicon';
 
 import '../i18n.js';
+
+const cleanupFavicon = initFavicon();
+
+if (import.meta.hot) {
+  import.meta.hot.dispose(cleanupFavicon);
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
