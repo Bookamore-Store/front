@@ -193,6 +193,7 @@
     }
   },
   "chats": {
+    "manageAnnouncement": "Керувати оголошенням",
     "title": "Чати",
     "mySellings": "Мої продажі",
     "myPurchases": "Мої покупки",

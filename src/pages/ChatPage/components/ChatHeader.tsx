@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import BackButton from '@/shared/ui/BackButton';
 import { UserAvatar } from '@/shared/ui/UserAvatar/UserAvatar';
@@ -20,6 +21,12 @@ export const ChatHeader = ({ conversation }: ChatHeaderProps) => {
   const imagePath = offer?.book?.image?.path;
   const imageSrc = imagePath ? `${IMAGE_HOST}${imagePath}` : noImages;
 
+  const canEditOffer =
+    Boolean(offer?.id) &&
+    counterpart?.role?.toUpperCase() === 'BUYER';
+
+  const OfferWrapper = canEditOffer ? Link : 'div';
+
   return (
     <header className="border-b border-gray-200 bg-white shadow-xs">
       <div className="relative mx-auto flex w-full max-w-7xl items-center justify-center px-4 py-3 sm:px-6 lg:max-w-6xl lg:px-8 xl:max-w-7xl xl:px-12">
@@ -38,7 +45,14 @@ export const ChatHeader = ({ conversation }: ChatHeaderProps) => {
         </div>
       </div>
 
-      <div className="border-t border-gray-200 bg-sand-50 py-3">
+      <OfferWrapper
+        {...(canEditOffer ? { to: `/offers/${offer?.id}/edit` } : { to: undefined as never })}
+        className={`block border-t border-gray-200 bg-sand-50 py-3 ${
+          canEditOffer
+            ? 'cursor-pointer transition-colors hover:bg-sand-100'
+            : ''
+        }`}
+      >
         <div className="mx-auto flex w-full max-w-[550px] items-center gap-3 px-4">
           <img
             src={imageSrc}
@@ -62,7 +76,12 @@ export const ChatHeader = ({ conversation }: ChatHeaderProps) => {
             )}
           </div>
         </div>
-      </div>
+        {canEditOffer && (
+          <p className="mx-auto mt-2 max-w-[550px] px-4 text-sm text-aquamarine-700 underline">
+            {t('chats.manageAnnouncement')}
+          </p>
+        )}
+      </OfferWrapper>
     </header>
   );
 };

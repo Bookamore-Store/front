@@ -192,6 +192,7 @@
     }
   },
   "chats": {
+    "manageAnnouncement": "Manage Announcement",
     "title": "Chats",
     "mySellings": "My sellings",
     "myPurchases": "My purchases",
