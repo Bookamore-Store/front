@@ -34,6 +34,7 @@ import { PageLayout } from '@/shared/ui/PageLayout/PageLayout';
 import { Spinner } from '@/shared/ui/Spinner';
 import { AlertSvg } from '@/shared/ui/icons/AlertSvg';
 import { AddSvg } from '@/shared/ui/icons/AddSvg';
+import { CrossSvg } from '@/shared/ui/icons/CrossSvg';
 
 const IMAGE_HOST = import.meta.env.VITE_IMAGE_HOST || '';
 
@@ -90,6 +91,7 @@ export const EditProfile = () => {
   const [newPassword, setNewPassword] = useState('');
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string>();
+  const [isAvatarRemoved, setIsAvatarRemoved] = useState(false);
   const [avatarError, setAvatarError] = useState('');
   const [isValidatingAvatar, setIsValidatingAvatar] = useState(false);
   const [usernameError, setUsernameError] = useState('');
@@ -117,8 +119,15 @@ export const EditProfile = () => {
   const normalizedUsername = username.trim();
   const isUsernameChanged = normalizedUsername !== user?.name;
   const hasChanges =
-    isUsernameChanged || Boolean(avatarFile) || Boolean(newPassword);
-  const avatarPath = user?.uploadedImage?.path ?? user?.socialAvatarUrl;
+    isUsernameChanged ||
+    Boolean(avatarFile) ||
+    Boolean(newPassword) ||
+    isAvatarRemoved;
+
+  const avatarPath = isAvatarRemoved
+    ? user?.socialAvatarUrl
+    : user?.uploadedImage?.path ?? user?.socialAvatarUrl;
+
   const avatarUrl = avatarPreview ?? getAvatarUrl(avatarPath);
   const initials =
     normalizedUsername
@@ -180,6 +189,7 @@ export const EditProfile = () => {
 
       setAvatarPreview(URL.createObjectURL(previewBlob));
       setAvatarFile(file);
+      setIsAvatarRemoved(false);
     } catch (error) {
       console.error('Failed to validate avatar image.', error);
       setAvatarError(t('editProfile.avatarInvalid'));
@@ -187,6 +197,36 @@ export const EditProfile = () => {
       setIsValidatingAvatar(false);
     }
   };
+
+
+const handleRemovePhoto = () => {
+  if (isSubmitting || isValidatingAvatar) {
+    return;
+  }
+
+  setAvatarError('');
+  setFormError('');
+
+  if (avatarFile) {
+    setAvatarFile(null);
+    setAvatarPreview(undefined);
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+
+    return;
+  }
+
+  if (user?.uploadedImage?.id) {
+    setIsAvatarRemoved(true);
+  }
+
+  if (fileInputRef.current) {
+    fileInputRef.current.value = '';
+  }
+};
+
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -228,30 +268,36 @@ export const EditProfile = () => {
         );
       }
 
-      if (avatarFile) {
-        if (user.uploadedImage?.id) {
-          await deleteImageById(user.uploadedImage.id).unwrap();
-          dispatch(updateUser({ uploadedImage: undefined }));
-          dispatch(
-            UsersApi.util.updateQueryData(
-              'getCurrentUser',
-              undefined,
-              (draft) => {
-                delete draft.uploadedImage;
-              }
-            )
-          );
-        }
 
+      if ((isAvatarRemoved || avatarFile) && user.uploadedImage?.id) {
+        await deleteImageById(user.uploadedImage.id).unwrap();
+
+        dispatch(updateUser({ uploadedImage: undefined }));
+
+        dispatch(
+          UsersApi.util.updateQueryData(
+            'getCurrentUser',
+            undefined,
+            (draft) => {
+              delete draft.uploadedImage;
+            }
+          )
+        );
+      }
+
+      if (avatarFile) {
         const uploadedImage = await uploadImage({
           file: avatarFile,
           entityType: 'USER',
         }).unwrap();
+
         const uploadedImageData = {
           id: uploadedImage.id,
           path: uploadedImage.path,
         };
+
         dispatch(updateUser({ uploadedImage: uploadedImageData }));
+
         dispatch(
           UsersApi.util.updateQueryData(
             'getCurrentUser',
@@ -262,6 +308,7 @@ export const EditProfile = () => {
           )
         );
       }
+
 
       if (newPassword) {
         try {
@@ -312,15 +359,17 @@ export const EditProfile = () => {
                     initials
                   )}
                 </div>
-                {(isUploadingImage || isValidatingAvatar) && (
+                {(isUploadingImage || isValidatingAvatar || isDeletingImage) && (
                   <div
                     className="absolute inset-0 flex items-center justify-center rounded-full bg-white/70"
                     role="status"
                     aria-label={
-                      isUploadingImage
-                        ? t('editProfile.avatarUploading')
-                        : t('sellBook.photoPreviewLoading')
-                    }
+                      isDeletingImage
+                         ? t('editProfile.avatarRemoving')
+                         : isUploadingImage
+                           ? t('editProfile.avatarUploading')
+                           : t('sellBook.photoPreviewLoading')
+                     }
                   >
                     <Spinner size="md" />
                   </div>
@@ -334,15 +383,30 @@ export const EditProfile = () => {
                   disabled={isSubmitting || isValidatingAvatar}
                   aria-label={t('editProfile.changeAvatar')}
                 />
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={isSubmitting || isValidatingAvatar}
-                  aria-label={t('editProfile.changeAvatar')}
-                  className="absolute bottom-0 right-0 bg-white rounded-full cursor-pointer"
-                >
-                  <AddSvg />
-                </button>
+
+{(user.uploadedImage?.id && !isAvatarRemoved) || avatarFile ? (
+  <button
+    type="button"
+    onClick={handleRemovePhoto}
+    disabled={isSubmitting || isValidatingAvatar}
+    aria-label={t('editProfile.removeAvatar')}
+    title={t('editProfile.removeAvatar')}
+    className="absolute top-0 right-0 flex h-7 w-7 items-center justify-center rounded-full border border-[#193B43] bg-white cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+  >
+    <CrossSvg size={20} />
+  </button>
+) : (
+  <button
+    type="button"
+    onClick={() => fileInputRef.current?.click()}
+    disabled={isSubmitting || isValidatingAvatar}
+    aria-label={t('editProfile.changeAvatar')}
+    className="absolute bottom-0 right-0 bg-white rounded-full cursor-pointer"
+  >
+    <AddSvg />
+  </button>
+)}
+
               </div>
             </div>
             {avatarError && (
