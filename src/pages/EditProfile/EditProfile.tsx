@@ -178,17 +178,23 @@ export const EditProfile = () => {
         return;
       }
 
-      const previewBlob = isHeicPhoto(file)
-        ? await convertHeicToJpeg(file)
-        : file;
-      const { width, height } = await getImageDimensions(previewBlob);
-      if (width < 400 || height < 400) {
-        setAvatarError(t('editProfile.avatarDimensionsTooSmall'));
-        return;
-      }
+       const processedFile = isHeicPhoto(file)
+         ? await convertHeicToJpeg(file)
+         : file;
 
-      setAvatarPreview(URL.createObjectURL(previewBlob));
-      setAvatarFile(file);
+       if (processedFile.size > 5 * 1024 * 1024) {
+         setAvatarError(t('editProfile.avatarTooLarge'));
+         return;
+       }
+
+   const { width, height } = await getImageDimensions(processedFile);
+
+   if (width < 400 || height < 400) {
+     setAvatarError(t('editProfile.avatarDimensionsTooSmall'));
+     return;
+   }
+      setAvatarPreview(URL.createObjectURL(processedFile));
+      setAvatarFile(processedFile);
       setIsAvatarRemoved(false);
     } catch (error) {
       console.error('Failed to validate avatar image.', error);

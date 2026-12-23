@@ -85,7 +85,7 @@ export const isHeicPhoto = (file: File): boolean =>
   file.type.toLowerCase() === 'image/heif' ||
   HEIC_PHOTO_EXTENSIONS.test(file.name);
 
-export const convertHeicToJpeg = async (file: File): Promise<Blob> => {
+export const convertHeicToJpeg = async (file: File): Promise<File> => {
   const { default: convert } = await import('heic-convert/browser');
   const converted = await convert({
     buffer: new Uint8Array(await file.arrayBuffer()),
@@ -95,7 +95,12 @@ export const convertHeicToJpeg = async (file: File): Promise<Blob> => {
   const jpegBuffer = new ArrayBuffer(converted.byteLength);
   new Uint8Array(jpegBuffer).set(converted);
 
-  return new Blob([jpegBuffer], { type: 'image/jpeg' });
+   const fileName = file.name.replace(/\.(heic|heif)$/i, '') + '.jpg';
+
+ return new File([jpegBuffer], fileName, {
+    type: 'image/jpeg',
+    lastModified: file.lastModified,
+  });
 };
 
 export const getImageDimensions = async (
