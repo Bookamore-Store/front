@@ -59,8 +59,14 @@ export const OfferForm: React.FC<OfferFormProps> = ({
     !hasPhotoError;
 
   return (
-    <form
-      onSubmit={onSubmit}
+   <form
+     onSubmit={(e) => {
+       e.preventDefault();
+
+       if (!isFormValid || isSubmitting) return;
+
+       onSubmit(e);
+     }}
       noValidate
       className="px-4 space-y-6 lg:space-y-8 sm:px-6 lg:px-8 xl:px-12"
     >
@@ -198,7 +204,7 @@ export const OfferForm: React.FC<OfferFormProps> = ({
         <Button
           type="submit"
           isLoading={isSubmitting}
-          disabled={!isFormValid}
+          disabled={!isFormValid || isSubmitting}
           className="mb-[40px]"
         >
           {isSubmitting

@@ -97,6 +97,8 @@ const UploadPhoto: React.FC<UploadPhotoProps> = ({
   } | null>(null);
   const inputId = useId();
   const [uploadError, setUploadError] = useState('');
+  const [isProcessing, setIsProcessing] = useState(false);
+  const isProcessingRef = useRef(false);
   const [dragPreview, setDragPreview] = useState<{
     item: PhotoItem;
     x: number;
@@ -236,102 +238,94 @@ const UploadPhoto: React.FC<UploadPhotoProps> = ({
   }, [items, updatePreviewItem]);
 
   const handleChange = async (e: ChangeEvent<HTMLInputElement>) => {
-    if (!e.target.files) return;
+    if (!e.target.files || isProcessingRef.current) return;
 
     const selectedFiles = Array.from(e.target.files);
     e.target.value = '';
+
+    if (selectedFiles.length === 0) return;
+
+    isProcessingRef.current = true;
+    setIsProcessing(true);
+    setUploadError('');
+    onValidationChange?.(true);
+
     const validFiles: File[] = [];
     const errors = new Set<string>();
 
-    for (const file of selectedFiles) {
-      if (file.size > MAX_PHOTO_SIZE) {
-        errors.add(t('sellBook.photoTooLarge'));
-        continue;
-      }
+    try {
+      for (const file of selectedFiles) {
+        if (!isMountedRef.current) return;
 
-      const extensionFormat = getPhotoFormatFromExtension(file.name);
-      if (!extensionFormat) {
-        errors.add(t('sellBook.photoUnsupportedFormat'));
-        continue;
-      }
+        if (itemsRef.current.length + validFiles.length >= MAX_PHOTOS) {
+          errors.add(t('sellBook.photoLimitReached'));
+          break;
+        }
 
-      try {
-        const contentFormat = await getPhotoFormatFromContent(file);
-        if (contentFormat !== extensionFormat) {
+        if (file.size > MAX_PHOTO_SIZE) {
+          errors.add(t('sellBook.photoTooLarge'));
+          continue;
+        }
+
+        const extensionFormat = getPhotoFormatFromExtension(file.name);
+
+        if (!extensionFormat) {
           errors.add(t('sellBook.photoUnsupportedFormat'));
           continue;
         }
-      } catch (error) {
-        console.error('Failed to validate photo file contents.', error);
-        errors.add(t('sellBook.photoUnsupportedFormat'));
-        continue;
+
+        try {
+          const contentFormat = await getPhotoFormatFromContent(file);
+
+          if (contentFormat !== extensionFormat) {
+            errors.add(t('sellBook.photoUnsupportedFormat'));
+            continue;
+          }
+        } catch (error) {
+          console.error('Failed to validate photo file contents.', error);
+          errors.add(t('sellBook.photoUnsupportedFormat'));
+          continue;
+        }
+
+        try {
+          const processedFile = isHeicPhoto(file)
+            ? await convertHeicToJpeg(file)
+            : file;
+
+          if (processedFile.size > MAX_PHOTO_SIZE) {
+            errors.add(t('sellBook.photoTooLarge'));
+            continue;
+          }
+
+          validFiles.push(processedFile);
+        } catch (error) {
+          console.error('Failed to convert HEIC/HEIF photo.', error);
+          errors.add(t('sellBook.photoPreviewFailed'));
+        }
       }
 
-      validFiles.push(file);
-    }
+      if (!isMountedRef.current) return;
 
-    const remainingSlots = Math.max(0, MAX_PHOTOS - itemsRef.current.length);
-    if (validFiles.length > remainingSlots) {
-      errors.add(t('sellBook.photoLimitReached'));
-    }
-
-    const acceptedFiles = validFiles.slice(0, remainingSlots);
-    const newItems = acceptedFiles.map((file): PhotoItem => {
-      const isHeic = isHeicPhoto(file);
-
-      return {
+      const newItems = validFiles.map((file): PhotoItem => ({
         type: 'new',
         file,
         previewId: nextPreviewIdRef.current++,
-        previewUrl: isHeic ? '' : URL.createObjectURL(file),
-        previewState: isHeic ? 'processing' : 'loading',
-      };
-    });
+        previewUrl: URL.createObjectURL(file),
+        previewState: 'loading',
+      }));
 
-    if (newItems.length > 0) {
-      updateItems([...itemsRef.current, ...newItems]);
+      if (newItems.length > 0) {
+        updateItems([...itemsRef.current, ...newItems]);
+      }
+    } finally {
+      isProcessingRef.current = false;
+
+      if (isMountedRef.current) {
+        setIsProcessing(false);
+        setUploadError(Array.from(errors).join(' '));
+        onValidationChange?.(errors.size > 0);
+      }
     }
-    setUploadError(Array.from(errors).join(' '));
-    onValidationChange?.(errors.size > 0);
-
-    await Promise.all(
-      newItems.flatMap((item) => {
-        if (item.type !== 'new' || item.previewState !== 'processing') {
-          return [];
-        }
-
-        return [
-          (async () => {
-            try {
-              const jpegPreview = await convertHeicToJpeg(item.file);
-              const previewUrl = URL.createObjectURL(jpegPreview);
-
-              if (!isMountedRef.current) {
-                URL.revokeObjectURL(previewUrl);
-                return;
-              }
-
-              if (!updatePreviewItem(item.previewId, 'loading', previewUrl)) {
-                URL.revokeObjectURL(previewUrl);
-              }
-            } catch (error) {
-              console.error(
-                'Failed to generate HEIC/HEIF photo preview.',
-                error
-              );
-              if (isMountedRef.current) {
-                updatePreviewItem(item.previewId, 'failed');
-                setUploadError((currentError) =>
-                  [currentError, t('sellBook.photoPreviewFailed')]
-                    .filter(Boolean)
-                    .join(' ')
-                );
-              }
-            }
-          })(),
-        ];
-      })
-    );
   };
 
   const handleDelete = (index: number) => {
@@ -611,6 +605,14 @@ const UploadPhoto: React.FC<UploadPhotoProps> = ({
         <br />
         {t('sellBook.photoUploadFormats')}
       </p>
+      {isProcessing && (
+        <div className="flex items-center gap-2 mb-3" role="status">
+          <Spinner size="md" />
+          <span className="text-xs">
+            {t('sellBook.photoPreviewLoading', 'Preparing photos')}
+          </span>
+        </div>
+      )}
       {uploadError && (
         <div className="flex md:inline-flex items-center gap-2 p-3 border border-error rounded-xl">
           <AlertSvg className="flex-shrink-0" />
@@ -627,6 +629,7 @@ const UploadPhoto: React.FC<UploadPhotoProps> = ({
         type="file"
         accept="image/jpeg,image/png,image/webp,image/heif,image/heic"
         className="sr-only"
+        disabled={isProcessing}
         multiple
       />
 
@@ -644,6 +647,7 @@ const UploadPhoto: React.FC<UploadPhotoProps> = ({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
+              disabled={isProcessing}
               aria-label={t('sellBook.addPhoto', 'Add photo')}
               className="flex h-full w-full items-center justify-center rounded-[10px] bg-[#F7F8F2]"
             >
