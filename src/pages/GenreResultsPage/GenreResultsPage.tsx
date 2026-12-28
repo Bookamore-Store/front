@@ -10,17 +10,22 @@ import { Button } from '@/shared/ui/Button/Button';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import type { OfferWithBook } from '@/types/entities/OfferWithBook';
+import { FilterSortControls, ActiveFilterChips } from '@/shared/ui/FilterSortControls';
+import type { FilterState } from '@shared/ui/dropdowns/FilterDropdown';
+import type { SortOption } from '@shared/ui/dropdowns/SortDropdown';
+import type { QueryParams } from '@/types/entities/QueryParams';
 
 const PAGE_SIZE = 20;
 
 const GenreResultsPage = () => {
+    console.log('TEST: GenreResultsPage is rendered');
   const { genre } = useParams<{ genre: string }>();
   const [searchParams] = useSearchParams();
   const query = searchParams.get('q');
 
   return (
     <GenreResults
-      key={`${genre ?? ''}:${query ?? ''}`}
+      key={`${genre ?? ''}:${searchParams.toString()}`}
       genre={genre}
       query={query}
     />
@@ -38,6 +43,31 @@ const GenreResults = ({
   const genreLabel = genre ? getGenreLabel(genre) : '';
   const { t } = useTranslation();
 
+const [searchParams, setSearchParams] = useSearchParams();
+
+const selectedSort =
+  (searchParams.get('sort') as SortOption) || undefined;
+
+const typeOfDeal: FilterState['typeOfDeal'] =
+  searchParams.get('exchange') === 'true' ||
+  searchParams.get('typeOfDeal') === 'exchangeOnly'
+    ? 'exchangeOnly'
+    : searchParams.get('typeOfDeal') === 'purchaseOnly'
+      ? 'purchaseOnly'
+      : 'both';
+
+const filters: FilterState = {
+  condition:
+    (searchParams.get('condition') as FilterState['condition']) ||
+    'any',
+
+  categories:
+    searchParams.get('categories')?.split(',').filter(Boolean) ||
+    [],
+
+  typeOfDeal,
+};
+
   const [page, setPage] = useState(0);
   const [offers, setOffers] = useState<OfferWithBook[]>([]);
   const [hasMore, setHasMore] = useState(true);
@@ -47,20 +77,91 @@ const GenreResults = ({
   const loadedPageRef = useRef<number | null>(null);
   const loadedOfferIdsRef = useRef(new Set<string>());
 
+const updateURLParams = (
+  updates: Partial<{
+    sort: SortOption;
+    condition: string;
+    categories: string[];
+    typeOfDeal: string;
+    exchange: boolean;
+  }>
+) => {
+  const newParams = new URLSearchParams(searchParams);
+
+  Object.entries(updates).forEach(([key, value]) => {
+    if (
+      value === undefined ||
+      value === null ||
+      value === '' ||
+      (Array.isArray(value) && value.length === 0) ||
+      (key === 'sort' && value === 'relevance') ||
+      (key === 'condition' && value === 'any') ||
+      (key === 'typeOfDeal' && value === 'both') ||
+      (key === 'exchange' && value === false)
+    ) {
+      newParams.delete(key);
+    } else if (Array.isArray(value)) {
+      newParams.set(key, value.join(','));
+    } else {
+      newParams.set(key, String(value));
+    }
+  });
+
+  setSearchParams(newParams);
+};
+
+const handleSortChange = (sort: SortOption) => {
+  updateURLParams({ sort });
+};
+
+const handleFiltersChange = (newFilters: FilterState) => {
+  updateURLParams({
+    condition: newFilters.condition,
+    categories: newFilters.categories,
+    typeOfDeal: newFilters.typeOfDeal,
+    exchange: newFilters.typeOfDeal === 'exchangeOnly',
+  });
+};
+
+  const queryParams: QueryParams = {
+    genre,
+    page,
+    size: PAGE_SIZE,
+
+    condition:
+      filters.condition === 'new'
+        ? 'NEW'
+        : filters.condition === 'asNew'
+          ? 'AS_NEW'
+          : filters.condition === 'used'
+            ? 'USED'
+            : undefined,
+
+    type:
+      filters.typeOfDeal === 'purchaseOnly'
+        ? ['SELL']
+        : filters.typeOfDeal === 'exchangeOnly'
+          ? ['EXCHANGE']
+          : undefined,
+
+    sort:
+      selectedSort === 'lowest-price'
+        ? 'price,asc'
+        : selectedSort === 'highest-price'
+          ? 'price,desc'
+          : 'createdDate,desc',
+  };
+
+console.log('Filters:', filters);
+console.log('Selected sort:', selectedSort);
+console.log('API query params:', queryParams);
+
   const {
     currentData: data,
     isFetching,
     error,
     refetch,
-  } = useGetAllOffersWithBooksQuery({
-    genre,
-    page,
-    size: PAGE_SIZE,
-    sort:
-      query === 'new' || query === 'recommended'
-        ? 'createdDate,desc'
-        : undefined,
-  });
+  } = useGetAllOffersWithBooksQuery(queryParams);
 
   useEffect(() => {
     if (!data) return;
@@ -173,8 +274,23 @@ const GenreResults = ({
   }
 
   return (
-    <PageLayout title={query ? t(`categories.${query}`) : genreLabel}>
+     <PageLayout
+        title={query ? t(`categories.${query}`) : genreLabel}
+        headerActions={
+          <FilterSortControls
+            filters={filters}
+            selectedSort={selectedSort}
+            onFiltersChange={handleFiltersChange}
+            onSortChange={handleSortChange}
+          />
+        }
+      >
       <>
+       <ActiveFilterChips
+              filters={filters}
+              onFiltersChange={handleFiltersChange}
+            />
+
         {isInitializing ? (
           <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none">
             <Spinner size="lg" />

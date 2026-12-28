@@ -4,16 +4,22 @@ import BackButton from './BackButton';
 type HeaderProps = {
   title: string;
   icon?: ReactNode;
+  actions?: ReactNode;
   className?: string;
   onIconClick?: () => void;
 };
 
-const HeaderTitle = ({ title, icon, className }: HeaderProps) => {
+const HeaderTitle = ({ title, icon, actions, className }: HeaderProps) => {
   return (
     <header
       className={`
         relative
-        grid grid-cols-[40px_minmax(0,1fr)_40px]
+         grid
+                ${
+                  actions
+                    ? 'grid-cols-[auto_minmax(0,1fr)_auto]'
+                    : 'grid-cols-[40px_minmax(0,1fr)_40px]'
+                }
         items-center gap-2
         w-full lg:max-w-6xl xl:max-w-7xl
         mx-auto
@@ -28,7 +34,7 @@ const HeaderTitle = ({ title, icon, className }: HeaderProps) => {
       <h1
         className="
           min-w-0
-          text-center
+          ${actions ? 'text-left' : 'text-center'}
           text-h2m lg:text-[22px]
           text-text-black
           whitespace-normal
@@ -38,8 +44,8 @@ const HeaderTitle = ({ title, icon, className }: HeaderProps) => {
         {title}
       </h1>
 
-      <div className="flex items-center justify-end">
-        {icon}
+      <div className="flex items-center justify-end gap-2">
+        {actions ?? icon}
       </div>
     </header>
   );
