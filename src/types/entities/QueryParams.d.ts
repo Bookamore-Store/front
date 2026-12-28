@@ -6,7 +6,7 @@ export type QueryParams = Nullable<{
   size?: string | number;
   sort?: `${OfferSortBy},${'asc' | 'desc'}`;
 //   sortDir?: 'asc' | 'desc';
-  genre?: string | string[];    
+  genre?: string | string[];
   condition?: string;
   search?: string;
   sellerId?: string | number | string[];
