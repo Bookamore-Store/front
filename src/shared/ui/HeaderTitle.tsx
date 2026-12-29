@@ -13,20 +13,34 @@ const HeaderTitle = ({ title, icon, className }: HeaderProps) => {
     <header
       className={`
         relative
-        flex items-center justify-between
+        grid grid-cols-[40px_minmax(0,1fr)_40px]
+        items-center gap-2
         w-full lg:max-w-6xl xl:max-w-7xl
         mx-auto
         p-4
         lg:py-5
         sm:px-6 lg:px-8 xl:px-12
         ${className || ''}
-        `}
+      `}
     >
-      <BackButton />
-      <h1 className="absolute top-1/2 -translate-y-1/2 right-1/2 translate-x-1/2 text-h2m lg:text-[22px] text-text-black whitespace-nowrap">
+      <BackButton className="justify-self-start" />
+
+      <h1
+        className="
+          min-w-0
+          text-center
+          text-h2m lg:text-[22px]
+          text-text-black
+          whitespace-normal
+          break-words
+        "
+      >
         {title}
       </h1>
-      {icon && <>{icon}</>}
+
+      <div className="flex items-center justify-end">
+        {icon}
+      </div>
     </header>
   );
 };

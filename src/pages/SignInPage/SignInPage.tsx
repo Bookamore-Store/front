@@ -238,17 +238,23 @@ const SignInPage: React.FC = () => {
           </Link>
         </div>
 
-        {/* TERMS */}
-        <p className="mb-4 text-center text-xs text-gray-500">
-          {t('auth.acceptance')}{' '}
-          <Link to="#" className="font-semibold text-gray-800 underline">
-            {t('auth.terms')}
-          </Link>{' '}
-          {t('auth.and')}{' '}
-          <Link to="#" className="font-semibold text-gray-800 underline">
-            {t('auth.privacy')}
-          </Link>
-        </p>
+{/* TERMS */}
+<p className="mb-4 text-center text-xs text-gray-500">
+  {t('auth.acceptance')}{' '}
+  <Link
+    to="/user-agreement"
+    className="font-semibold text-gray-800 underline"
+  >
+    {t('auth.terms')}
+  </Link>{' '}
+  {t('auth.and')}{' '}
+  <Link
+    to="/privacy-policy"
+    className="font-semibold text-gray-800 underline"
+  >
+    {t('auth.privacy')}
+  </Link>
+</p>
       </main>
 
       <BottomNav />

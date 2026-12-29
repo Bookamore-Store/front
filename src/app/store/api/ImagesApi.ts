@@ -1,6 +1,6 @@
+import { setLanguageHeader } from '@/shared/helpers/setLanguageHeader';
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import type { RootState } from '../store';
-import { setLanguageHeader } from '@/shared/helpers/setLanguageHeader';
 
 export interface UploadImageRequest {
   file: File;
@@ -28,9 +28,7 @@ export const ImagesApi = createApi({
         headers.set('authorization', `Bearer ${token}`);
       }
 
-      setLanguageHeader(headers);
-
-      return headers;
+      return setLanguageHeader(headers);
     },
   }),
   endpoints: (build) => ({
