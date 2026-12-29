@@ -1,4 +1,5 @@
 export const MAX_PHOTO_SIZE = 20 * 1024 * 1024;
+export const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
 const HEIC_PHOTO_EXTENSIONS = /\.(heif|heic)$/i;
 const HEIF_BRANDS = new Set([
   'heic',
@@ -125,5 +126,103 @@ export const getImageDimensions = async (
     return dimensions;
   } finally {
     URL.revokeObjectURL(imageUrl);
+  }
+};
+export const prepareAvatarImage = async (
+  file: File
+): Promise<File> => {
+  const isHeic = isHeicPhoto(file);
+
+  const sourceFile = isHeic
+    ? await convertHeicToJpeg(file)
+    : file;
+
+  if (
+    !isHeic &&
+    getPhotoFormatFromExtension(file.name) !== 'jpeg'
+  ) {
+    return file;
+  }
+
+  const imageUrl = URL.createObjectURL(sourceFile);
+  const canvas = document.createElement('canvas');
+
+  try {
+    const image = new Image();
+
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve();
+      image.onerror = () =>
+        reject(new Error('Failed to decode avatar image.'));
+      image.src = imageUrl;
+    });
+
+    const { naturalWidth, naturalHeight } = image;
+
+    if (naturalWidth < 400 || naturalHeight < 400) {
+      return sourceFile;
+    }
+
+    const maxDimension = 2048;
+
+    const scale = Math.min(
+      1,
+      maxDimension / Math.max(naturalWidth, naturalHeight)
+    );
+
+    const safeScale = Math.max(
+      scale,
+      400 / Math.min(naturalWidth, naturalHeight)
+    );
+
+    canvas.width = Math.round(naturalWidth * safeScale);
+    canvas.height = Math.round(naturalHeight * safeScale);
+
+    const context = canvas.getContext('2d');
+
+    if (!context) {
+      throw new Error('Canvas is not supported.');
+    }
+
+    context.drawImage(
+      image,
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
+
+    for (const quality of [0.9, 0.8, 0.7, 0.6, 0.5, 0.4]) {
+      const blob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob(
+          (result) => {
+            if (result) {
+              resolve(result);
+            } else {
+              reject(new Error('Failed to encode avatar.'));
+            }
+          },
+          'image/jpeg',
+          quality
+        );
+      });
+
+      if (blob.size <= MAX_AVATAR_SIZE) {
+        return new File(
+          [blob],
+          file.name.replace(/\.[^.]+$/, '') + '.jpg',
+          {
+            type: 'image/jpeg',
+            lastModified: file.lastModified,
+          }
+        );
+      }
+    }
+
+    throw new Error('Failed to compress avatar image.');
+  } finally {
+    URL.revokeObjectURL(imageUrl);
+    canvas.width = 0;
+    canvas.height = 0;
   }
 };
