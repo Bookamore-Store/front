@@ -97,7 +97,7 @@ const HomePage: React.FC = () => {
   return (
     <div className="min-h-screen pb-20">
       <div className="w-full mx-auto lg:max-w-6xl xl:max-w-7xl">
-        <Header />
+        <Header showFilterSort={false} />
         <Categories />
 
         <div className="space-y-2 sm:space-y-4 lg:space-y-6">

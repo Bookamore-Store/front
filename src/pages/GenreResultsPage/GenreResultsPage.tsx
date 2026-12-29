@@ -123,38 +123,37 @@ const handleFiltersChange = (newFilters: FilterState) => {
   });
 };
 
-  const queryParams: QueryParams = {
-    genre,
-    page,
-    size: PAGE_SIZE,
+const queryParams: QueryParams = {
+  genre: filters.categories.length > 0
+    ? filters.categories
+    : genre,
 
-    condition:
-      filters.condition === 'new'
-        ? 'NEW'
-        : filters.condition === 'asNew'
-          ? 'AS_NEW'
-          : filters.condition === 'used'
-            ? 'USED'
-            : undefined,
+  page,
+  size: PAGE_SIZE,
 
-    type:
-      filters.typeOfDeal === 'purchaseOnly'
-        ? ['SELL']
-        : filters.typeOfDeal === 'exchangeOnly'
-          ? ['EXCHANGE']
+  condition:
+    filters.condition === 'new'
+      ? 'NEW'
+      : filters.condition === 'asNew'
+        ? 'AS_NEW'
+        : filters.condition === 'used'
+          ? 'USED'
           : undefined,
 
-    sort:
-      selectedSort === 'lowest-price'
-        ? 'price,asc'
-        : selectedSort === 'highest-price'
-          ? 'price,desc'
-          : 'createdDate,desc',
-  };
+  type:
+    filters.typeOfDeal === 'purchaseOnly'
+      ? ['SELL']
+      : filters.typeOfDeal === 'exchangeOnly'
+        ? ['EXCHANGE']
+        : undefined,
 
-console.log('Filters:', filters);
-console.log('Selected sort:', selectedSort);
-console.log('API query params:', queryParams);
+  sort:
+    selectedSort === 'lowest-price'
+      ? 'price,asc'
+      : selectedSort === 'highest-price'
+        ? 'price,desc'
+        : 'createdDate,desc',
+};
 
   const {
     currentData: data,

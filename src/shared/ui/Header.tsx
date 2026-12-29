@@ -18,7 +18,13 @@ import { ActiveFilterChips } from './FilterSortControls';
 import type { SortOption } from '@shared/ui/dropdowns/SortDropdown';
 import type { FilterState } from '@shared/ui/dropdowns/FilterDropdown';
 
-export function Header() {
+interface HeaderProps {
+  showFilterSort?: boolean;
+}
+
+export function Header({
+  showFilterSort = true,
+}: HeaderProps) {
   const { t } = useTranslation();
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -168,12 +174,14 @@ export function Header() {
             label={t('common.exchangeOnly')}
           />
 
-          <FilterSortControls
-            filters={filters}
-            selectedSort={selectedSort}
-            onFiltersChange={handleFiltersChange}
-            onSortChange={handleSortChange}
-          />
+          {showFilterSort && (
+            <FilterSortControls
+              filters={filters}
+              selectedSort={selectedSort}
+              onFiltersChange={handleFiltersChange}
+              onSortChange={handleSortChange}
+            />
+          )}
         </div>
 
         {/* Active Filters */}
