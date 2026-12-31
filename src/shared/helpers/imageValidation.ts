@@ -1,6 +1,8 @@
 export const MAX_PHOTO_SIZE = 20 * 1024 * 1024;
 export const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
+
 const HEIC_PHOTO_EXTENSIONS = /\.(heif|heic)$/i;
+
 const HEIF_BRANDS = new Set([
   'heic',
   'heix',
@@ -32,7 +34,9 @@ export const getPhotoFormatFromExtension = (
 export const getPhotoFormatFromContent = async (
   file: File
 ): Promise<PhotoFormat | null> => {
-  const bytes = new Uint8Array(await file.slice(0, 64 * 1024).arrayBuffer());
+  const bytes = new Uint8Array(
+    await file.slice(0, 64 * 1024).arrayBuffer()
+  );
 
   if (
     bytes.length >= 3 &&
@@ -73,7 +77,10 @@ export const getPhotoFormatFromContent = async (
     const boxEnd = Math.min(boxSize || bytes.length, bytes.length);
 
     for (let offset = 8; offset + 4 <= boxEnd; offset += 4) {
-      const brand = String.fromCharCode(...bytes.slice(offset, offset + 4));
+      const brand = String.fromCharCode(
+        ...bytes.slice(offset, offset + 4)
+      );
+
       if (HEIF_BRANDS.has(brand)) return 'heif';
     }
   }
@@ -86,17 +93,26 @@ export const isHeicPhoto = (file: File): boolean =>
   file.type.toLowerCase() === 'image/heif' ||
   HEIC_PHOTO_EXTENSIONS.test(file.name);
 
-export const convertHeicToJpeg = async (file: File): Promise<Blob> => {
+export const convertHeicToJpeg = async (
+  file: File
+): Promise<File> => {
   const { default: convert } = await import('heic-convert/browser');
+
   const converted = await convert({
     buffer: new Uint8Array(await file.arrayBuffer()),
     format: 'JPEG',
     quality: 0.8,
   });
+
   const jpegBuffer = new ArrayBuffer(converted.byteLength);
   new Uint8Array(jpegBuffer).set(converted);
 
-  return new Blob([jpegBuffer], { type: 'image/jpeg' });
+  const fileName = file.name.replace(/\.(heic|heif)$/i, '') + '.jpg';
+
+  return new File([jpegBuffer], fileName, {
+    type: 'image/jpeg',
+    lastModified: file.lastModified,
+  });
 };
 
 export const getImageDimensions = async (
@@ -106,23 +122,29 @@ export const getImageDimensions = async (
 
   try {
     const image = new Image();
-    const dimensions = await new Promise<{ width: number; height: number }>(
-      (resolve, reject) => {
-        image.onload = () =>
-          resolve({
-            width: image.naturalWidth,
-            height: image.naturalHeight,
-          });
-        image.onerror = () => reject(new Error('Failed to decode image.'));
-        image.src = imageUrl;
-      }
-    );
+
+    const dimensions = await new Promise<{
+      width: number;
+      height: number;
+    }>((resolve, reject) => {
+      image.onload = () =>
+        resolve({
+          width: image.naturalWidth,
+          height: image.naturalHeight,
+        });
+
+      image.onerror = () =>
+        reject(new Error('Failed to decode image.'));
+
+      image.src = imageUrl;
+    });
 
     return dimensions;
   } finally {
     URL.revokeObjectURL(imageUrl);
   }
 };
+
 export const prepareAvatarImage = async (
   file: File
 ): Promise<File> => {
@@ -147,8 +169,10 @@ export const prepareAvatarImage = async (
 
     await new Promise<void>((resolve, reject) => {
       image.onload = () => resolve();
+
       image.onerror = () =>
         reject(new Error('Failed to decode avatar image.'));
+
       image.src = imageUrl;
     });
 
