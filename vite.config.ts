@@ -13,9 +13,6 @@ const canUploadSourceMaps = Boolean(
 
 // https://vite.dev/config/
 export default defineConfig({
-<<<<<<< ours
-  plugins: [react(), tailwindcss()],
-=======
   define: {
     'import.meta.env.VITE_SENTRY_RELEASE':
       JSON.stringify(sentryRelease ?? ''),
@@ -56,7 +53,6 @@ export default defineConfig({
     include: ['heic-convert/browser'],
   },
 
->>>>>>> theirs
   server: {
     allowedHosts: true,
     host: '0.0.0.0',
