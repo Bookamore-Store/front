@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/react';
 import { createBrowserRouter } from 'react-router';
 import { HomePage } from '@pages/HomePage/HomePage.tsx';
 import { OfferDetailsPage } from '@pages/OfferDetailsPage/OfferDetailsPage.tsx';
@@ -16,14 +17,18 @@ import { NewOfferPage } from '@pages/NewOfferPage/NewOfferPage.tsx';
 import { NotFoundPage } from '@pages/NotFoundPage/NotFoundPage.tsx';
 import ProfilePage from '@/pages/ProfilePage/ProfilePage';
 import MyAnnouncementsPage from '@/pages/MyAnnouncementsPage/MyAnnouncementsPage';
-import OrdersPage from '@/pages/OrdersPage/OrdersPage';
 import { ProtectedRoute } from '@shared/components/ProtectedRoute.tsx';
 
 import { PrivacyPolicyPage } from '@pages/PrivacyPolicyPage/PrivacyPolicyPage.tsx';
 import { UserAgreementPage } from '@/pages/UserAgreementPage/UserAgreementPage';
 import { EditProfile } from '@/pages/EditProfile/EditProfile';
 
-export const router = createBrowserRouter([
+//export const router = createBrowserRouter([
+ export function createAppRouter() {
+   const sentryCreateBrowserRouter =
+     Sentry.wrapCreateBrowserRouter(createBrowserRouter);
+
+   return sentryCreateBrowserRouter([
   {
     path: '/',
     element: <HomePage />,
@@ -139,15 +144,8 @@ export const router = createBrowserRouter([
     ),
   },
   {
-    path: '/orders',
-    element: (
-      <ProtectedRoute>
-        <OrdersPage />
-      </ProtectedRoute>
-    ),
-  },
-  {
     path: '*',
     element: <NotFoundPage />,
   },
 ]);
+}

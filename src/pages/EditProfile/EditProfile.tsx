@@ -21,11 +21,11 @@ import {
 import { updateUser } from '@/app/store/slices/authSlice';
 import { PasswordValidator } from '@/modules/auth/ui/PasswordValidator';
 import {
-  convertHeicToJpeg,
+  MAX_AVATAR_SIZE,
+  prepareAvatarImage,
   getImageDimensions,
   getPhotoFormatFromContent,
   getPhotoFormatFromExtension,
-  isHeicPhoto,
 } from '@/shared/helpers/imageValidation';
 import { validators } from '@/shared/helpers/validators';
 import { Button } from '@/shared/ui/Button/Button';
@@ -72,17 +72,22 @@ export const EditProfile = () => {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const fileInputRef = useRef<HTMLInputElement>(null);
+
   const {
     data: user,
     isLoading: isUserLoading,
     error: userError,
   } = useGetCurrentUserQuery();
+
   const [updateProfile, { isLoading: isUpdatingProfile }] =
     useUpdateProfileMutation();
+
   const [changePassword, { isLoading: isChangingPassword }] =
     useChangePasswordMutation();
+
   const [uploadImage, { isLoading: isUploadingImage }] =
     useUploadImageMutation();
+
   const [deleteImageById, { isLoading: isDeletingImage }] =
     useDeleteImageByIdMutation();
 
@@ -98,6 +103,7 @@ export const EditProfile = () => {
   const [currentPasswordError, setCurrentPasswordError] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [formError, setFormError] = useState('');
+
   const userName = user?.name;
 
   useEffect(() => {
@@ -106,6 +112,7 @@ export const EditProfile = () => {
 
   useEffect(() => {
     if (!avatarPreview) return;
+
     return () => {
       URL.revokeObjectURL(avatarPreview);
     };
@@ -116,8 +123,10 @@ export const EditProfile = () => {
     isChangingPassword ||
     isUploadingImage ||
     isDeletingImage;
+
   const normalizedUsername = username.trim();
   const isUsernameChanged = normalizedUsername !== user?.name;
+
   const hasChanges =
     isUsernameChanged ||
     Boolean(avatarFile) ||
@@ -129,6 +138,7 @@ export const EditProfile = () => {
     : user?.uploadedImage?.path ?? user?.socialAvatarUrl;
 
   const avatarUrl = avatarPreview ?? getAvatarUrl(avatarPath);
+
   const initials =
     normalizedUsername
       .trim()
@@ -139,9 +149,12 @@ export const EditProfile = () => {
       .slice(0, 2)
       .toUpperCase() || '?';
 
-  const handleAvatarChange = async (event: ChangeEvent<HTMLInputElement>) => {
+  const handleAvatarChange = async (
+    event: ChangeEvent<HTMLInputElement>
+  ) => {
     const file = event.target.files?.[0];
     event.target.value = '';
+
     if (!file) return;
 
     setAvatarError('');
@@ -153,18 +166,21 @@ export const EditProfile = () => {
         setAvatarError(t('editProfile.avatarTooSmall'));
         return;
       }
-      if (file.size > 5 * 1024 * 1024) {
+
+      if (file.size > MAX_AVATAR_SIZE) {
         setAvatarError(t('editProfile.avatarTooLarge'));
         return;
       }
 
       const extensionFormat = getPhotoFormatFromExtension(file.name);
+
       if (!extensionFormat) {
         setAvatarError(t('sellBook.photoUnsupportedFormat'));
         return;
       }
 
       let contentFormat;
+
       try {
         contentFormat = await getPhotoFormatFromContent(file);
       } catch (error) {
@@ -178,17 +194,22 @@ export const EditProfile = () => {
         return;
       }
 
-      const previewBlob = isHeicPhoto(file)
-        ? await convertHeicToJpeg(file)
-        : file;
-      const { width, height } = await getImageDimensions(previewBlob);
+      const processedFile = await prepareAvatarImage(file);
+
+      if (processedFile.size > MAX_AVATAR_SIZE) {
+        setAvatarError(t('editProfile.avatarTooLarge'));
+        return;
+      }
+
+      const { width, height } = await getImageDimensions(processedFile);
+
       if (width < 400 || height < 400) {
         setAvatarError(t('editProfile.avatarDimensionsTooSmall'));
         return;
       }
 
-      setAvatarPreview(URL.createObjectURL(previewBlob));
-      setAvatarFile(file);
+      setAvatarPreview(URL.createObjectURL(processedFile));
+      setAvatarFile(processedFile);
       setIsAvatarRemoved(false);
     } catch (error) {
       console.error('Failed to validate avatar image.', error);
@@ -198,38 +219,39 @@ export const EditProfile = () => {
     }
   };
 
+  const handleRemovePhoto = () => {
+    if (isSubmitting || isValidatingAvatar) {
+      return;
+    }
 
-const handleRemovePhoto = () => {
-  if (isSubmitting || isValidatingAvatar) {
-    return;
-  }
+    setAvatarError('');
+    setFormError('');
 
-  setAvatarError('');
-  setFormError('');
+    if (avatarFile) {
+      setAvatarFile(null);
+      setAvatarPreview(undefined);
 
-  if (avatarFile) {
-    setAvatarFile(null);
-    setAvatarPreview(undefined);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+
+      return;
+    }
+
+    if (user?.uploadedImage?.id) {
+      setIsAvatarRemoved(true);
+    }
 
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
+  };
 
-    return;
-  }
-
-  if (user?.uploadedImage?.id) {
-    setIsAvatarRemoved(true);
-  }
-
-  if (fileInputRef.current) {
-    fileInputRef.current.value = '';
-  }
-};
-
-
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (
+    event: FormEvent<HTMLFormElement>
+  ) => {
     event.preventDefault();
+
     setUsernameError('');
     setCurrentPasswordError('');
     setPasswordError('');
@@ -243,20 +265,25 @@ const handleRemovePhoto = () => {
       setUsernameError(t('validation.usernameRequired'));
       return;
     }
+
     if (normalizedUsername.length < 2 || normalizedUsername.length > 100) {
       setUsernameError(t('validation.usernameLength'));
       return;
     }
+
     if (newPassword && !validators.passwordPattern(newPassword)) {
       setPasswordError(t('validation.passwordRequirements'));
       return;
     }
+
     if (!hasChanges) return;
 
     try {
       if (isUsernameChanged) {
         await updateProfile({ name: normalizedUsername }).unwrap();
+
         dispatch(updateUser({ name: normalizedUsername }));
+
         dispatch(
           UsersApi.util.updateQueryData(
             'getCurrentUser',
@@ -267,7 +294,6 @@ const handleRemovePhoto = () => {
           )
         );
       }
-
 
       if ((isAvatarRemoved || avatarFile) && user.uploadedImage?.id) {
         await deleteImageById(user.uploadedImage.id).unwrap();
@@ -309,20 +335,27 @@ const handleRemovePhoto = () => {
         );
       }
 
-
       if (newPassword) {
         try {
-          await changePassword({ currentPassword, newPassword }).unwrap();
+          await changePassword({
+            currentPassword,
+            newPassword,
+          }).unwrap();
         } catch (error: unknown) {
           const message = getApiErrorMessage(error);
+
           if (message && isNewPasswordSameAsCurrentError(message)) {
             setPasswordError(t('validation.newPasswordSameAsCurrent'));
             return;
           }
+
           if (message && isCurrentPasswordError(message)) {
-            setCurrentPasswordError(t('validation.currentPasswordIncorrect'));
+            setCurrentPasswordError(
+              t('validation.currentPasswordIncorrect')
+            );
             return;
           }
+
           throw error;
         }
       }
@@ -359,21 +392,25 @@ const handleRemovePhoto = () => {
                     initials
                   )}
                 </div>
-                {(isUploadingImage || isValidatingAvatar || isDeletingImage) && (
+
+                {(isUploadingImage ||
+                  isValidatingAvatar ||
+                  isDeletingImage) && (
                   <div
                     className="absolute inset-0 flex items-center justify-center rounded-full bg-white/70"
                     role="status"
                     aria-label={
                       isDeletingImage
-                         ? t('editProfile.avatarRemoving')
-                         : isUploadingImage
-                           ? t('editProfile.avatarUploading')
-                           : t('sellBook.photoPreviewLoading')
-                     }
+                        ? t('editProfile.avatarRemoving')
+                        : isUploadingImage
+                          ? t('editProfile.avatarUploading')
+                          : t('sellBook.photoPreviewLoading')
+                    }
                   >
                     <Spinner size="md" />
                   </div>
                 )}
+
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -384,31 +421,32 @@ const handleRemovePhoto = () => {
                   aria-label={t('editProfile.changeAvatar')}
                 />
 
-{(user.uploadedImage?.id && !isAvatarRemoved) || avatarFile ? (
-  <button
-    type="button"
-    onClick={handleRemovePhoto}
-    disabled={isSubmitting || isValidatingAvatar}
-    aria-label={t('editProfile.removeAvatar')}
-    title={t('editProfile.removeAvatar')}
-    className="absolute top-0 right-0 flex h-7 w-7 items-center justify-center rounded-full border border-[#193B43] bg-white cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
-  >
-    <CrossSvg size={20} />
-  </button>
-) : (
-  <button
-    type="button"
-    onClick={() => fileInputRef.current?.click()}
-    disabled={isSubmitting || isValidatingAvatar}
-    aria-label={t('editProfile.changeAvatar')}
-    className="absolute bottom-0 right-0 bg-white rounded-full cursor-pointer"
-  >
-    <AddSvg />
-  </button>
-)}
-
+                {(user.uploadedImage?.id && !isAvatarRemoved) ||
+                avatarFile ? (
+                  <button
+                    type="button"
+                    onClick={handleRemovePhoto}
+                    disabled={isSubmitting || isValidatingAvatar}
+                    aria-label={t('editProfile.removeAvatar')}
+                    title={t('editProfile.removeAvatar')}
+                    className="absolute top-0 right-0 flex h-7 w-7 items-center justify-center rounded-full border border-[#193B43] bg-white cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <CrossSvg size={20} />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isSubmitting || isValidatingAvatar}
+                    aria-label={t('editProfile.changeAvatar')}
+                    className="absolute bottom-0 right-0 bg-white rounded-full cursor-pointer"
+                  >
+                    <AddSvg />
+                  </button>
+                )}
               </div>
             </div>
+
             {avatarError && (
               <div className="flex items-center gap-2 mb-4 px-3 py-2.5 text-sm text-error border rounded-xl">
                 <p role="alert">{avatarError}</p>
@@ -417,7 +455,9 @@ const handleRemovePhoto = () => {
             )}
 
             <div className="mb-5 px-3">
-              <p className="mb-1 text-sm text-text-black">{t('auth.email')}</p>
+              <p className="mb-1 text-sm text-text-black">
+                {t('auth.email')}
+              </p>
               <p className="text-sm text-gray-400">{user.email}</p>
             </div>
 
@@ -454,6 +494,7 @@ const handleRemovePhoto = () => {
               autoComplete="current-password"
               disabled={isSubmitting}
             />
+
             {!currentPasswordError && (
               <p className="-mt-3 mb-4 ml-3 text-xs text-gray-500">
                 {t('editProfile.currentPasswordHint')}
@@ -476,6 +517,7 @@ const handleRemovePhoto = () => {
               autoComplete="new-password"
               disabled={isSubmitting}
             />
+
             {newPassword && !passwordError && (
               <div className="-mt-2 mb-4">
                 <PasswordValidator password={newPassword} />
