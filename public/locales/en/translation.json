@@ -41,7 +41,8 @@
     "all": "All",
     "new": "New Arrivals",
     "recommended": "Recommended",
-    "sci-fi": "Science Fiction"
+    "sci-fi": "Science Fiction",
+    "selectedCategories": "Selected categories"
   },
   "search": {
     "loading": "Loading search results...",

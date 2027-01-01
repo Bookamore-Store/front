@@ -18,7 +18,6 @@ import type { QueryParams } from '@/types/entities/QueryParams';
 const PAGE_SIZE = 20;
 
 const GenreResultsPage = () => {
-    console.log('TEST: GenreResultsPage is rendered');
   const { genre } = useParams<{ genre: string }>();
   const [searchParams] = useSearchParams();
   const query = searchParams.get('q');
@@ -67,6 +66,15 @@ const filters: FilterState = {
 
   typeOfDeal,
 };
+
+const pageTitle =
+  filters.categories.length === 1
+    ? getGenreLabel(filters.categories[0])
+    : filters.categories.length > 1
+      ? t('categories.selectedCategories')
+      : query
+        ? t(`categories.${query}`)
+        : genreLabel;
 
   const [page, setPage] = useState(0);
   const [offers, setOffers] = useState<OfferWithBook[]>([]);
@@ -274,7 +282,7 @@ const queryParams: QueryParams = {
 
   return (
      <PageLayout
-        title={query ? t(`categories.${query}`) : genreLabel}
+        title={pageTitle}
         headerActions={
           <FilterSortControls
             filters={filters}
@@ -313,7 +321,7 @@ const queryParams: QueryParams = {
               {t('errors.noBooks')}
             </h3>
             <p className="text-sm sm:text-base text-text-black mb-6 max-w-md mx-auto">
-              {t('errors.noResults', { genreLabel })}
+              {t('errors.noResults', { genreLabel: pageTitle })}
             </p>
 
             <Link to="/" className="w-full max-w-[343px] block mx-auto">
