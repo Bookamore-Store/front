@@ -1,3 +1,4 @@
+export const MIN_PHOTO_SIZE = 5 * 1024;
 export const MAX_PHOTO_SIZE = 20 * 1024 * 1024;
 export const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
 const HEIC_PHOTO_EXTENSIONS = /\.(heif|heic)$/i;

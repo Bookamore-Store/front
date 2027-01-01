@@ -70,6 +70,11 @@ export const OfferForm: React.FC<OfferFormProps> = ({
       noValidate
       className="px-4 space-y-6 lg:space-y-8 sm:px-6 lg:px-8 xl:px-12"
     >
+
+    <fieldset
+      disabled={isSubmitting}
+      className="min-w-0 space-y-6 lg:space-y-8"
+    >
       {/* Book Title */}
       <div className={formStyle.container}>
         <label htmlFor="title" className={formStyle.title}>
@@ -135,6 +140,7 @@ export const OfferForm: React.FC<OfferFormProps> = ({
       {/* Upload Photo */}
       <UploadPhoto
         key={offerId || 'new'}
+        disabled={isSubmitting}
         onPhotosChange={onPhotosChange}
         onValidationChange={setHasPhotoError}
         initialExistingImages={existingImages}
@@ -198,6 +204,7 @@ export const OfferForm: React.FC<OfferFormProps> = ({
           </p>
         )}
       </div>
+      </fieldset>
 
       {/* Submit Button */}
       <div className="flex justify-center">
